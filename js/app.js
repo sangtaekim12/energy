@@ -2,6 +2,7 @@
 let hotelData = [];
 let map = null;
 let markers = [];
+let markerLayer = null;
 let selectedHotel = null;
 let charts = {};
 
@@ -16,8 +17,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         // 데이터 로드
         await loadHotelData();
         
-        // 지도 초기화 (Kakao Map API 사용 또는 대체 시각화)
-        initMap();
+        // Leaflet 지도 초기화
+        initLeafletMap();
         
         // 이벤트 리스너 설정
         setupEventListeners();
@@ -79,85 +80,125 @@ function classifyEmission(yearlyUsage) {
     return 'low';
 }
 
-// 지도 초기화
-function initMap() {
-    // Kakao Map API가 로드되었는지 확인
-    if (typeof kakao !== 'undefined' && kakao.maps) {
-        initKakaoMap();
-    } else {
-        // Kakao Map이 없으면 간단한 그리드 기반 시각화 사용
-        initAlternativeVisualization();
-    }
-}
-
-// Kakao Map 초기화
-function initKakaoMap() {
-    const container = document.getElementById('map');
-    const options = {
-        center: new kakao.maps.LatLng(37.5665, 126.9780), // 서울시청
-        level: 8
-    };
+// Leaflet 지도 초기화
+function initLeafletMap() {
+    // 지도 생성 (서울시청 중심)
+    map = L.map('map', {
+        center: [37.5665, 126.9780],
+        zoom: 12,
+        zoomControl: true
+    });
     
-    map = new kakao.maps.Map(container, options);
+    // OpenStreetMap 타일 레이어 추가
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+    
+    // 마커 레이어 그룹 생성
+    markerLayer = L.layerGroup().addTo(map);
     
     // 마커 생성
     hotelData.forEach(hotel => {
         if (hotel.lat && hotel.lng) {
-            const position = new kakao.maps.LatLng(hotel.lat, hotel.lng);
-            
-            // 마커 색상 결정
-            const markerColor = getMarkerColor(hotel.emissionLevel);
-            
-            // 커스텀 마커 이미지
-            const markerImage = createCustomMarker(markerColor);
-            
-            const marker = new kakao.maps.Marker({
-                position: position,
-                map: map,
-                image: markerImage,
-                title: hotel.사업체명
-            });
-            
-            // 클릭 이벤트
-            kakao.maps.event.addListener(marker, 'click', () => {
-                selectHotel(hotel);
-            });
-            
-            markers.push({ marker, hotel });
+            createLeafletMarker(hotel);
         }
     });
 }
 
-// 커스텀 마커 생성
-function createCustomMarker(color) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 40;
-    canvas.height = 50;
-    const ctx = canvas.getContext('2d');
+// Leaflet 마커 생성
+function createLeafletMarker(hotel) {
+    const color = getMarkerColor(hotel.emissionLevel);
     
-    // 마커 그리기
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(20, 20, 15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(20, 35);
-    ctx.lineTo(15, 45);
-    ctx.lineTo(25, 45);
-    ctx.closePath();
-    ctx.fill();
+    // 커스텀 아이콘 생성
+    const icon = L.divIcon({
+        className: 'custom-marker',
+        html: `
+            <div style="
+                width: 32px;
+                height: 32px;
+                background-color: ${color};
+                border: 3px solid white;
+                border-radius: 50%;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition: transform 0.2s;
+            " class="marker-icon">
+                <i class="fas fa-hotel" style="color: white; font-size: 14px;"></i>
+            </div>
+        `,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        popupAnchor: [0, -16]
+    });
     
-    // 테두리
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(20, 20, 15, 0, Math.PI * 2);
-    ctx.stroke();
+    // 마커 생성
+    const marker = L.marker([hotel.lat, hotel.lng], { icon: icon });
     
-    const imageSize = new kakao.maps.Size(40, 50);
-    const imageOption = { offset: new kakao.maps.Point(20, 50) };
+    // 팝업 내용
+    const popupContent = `
+        <div style="min-width: 200px;">
+            <h4 style="margin: 0 0 8px 0; color: #111827; font-size: 16px;">${hotel.사업체명}</h4>
+            <p style="margin: 4px 0; color: #6b7280; font-size: 13px;">
+                <i class="fas fa-map-marker-alt"></i> ${hotel.상세주소 || '주소 정보 없음'}
+            </p>
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e7eb;">
+                <p style="margin: 4px 0; font-size: 13px;">
+                    <strong>연간 전력:</strong> ${formatNumber(hotel.ENGY_USE_YEAR)} kWh
+                </p>
+                <p style="margin: 4px 0; font-size: 13px;">
+                    <strong>탄소배출:</strong> ${hotel.carbonEmission.toFixed(2)} tCO₂eq
+                </p>
+                <p style="margin: 4px 0; font-size: 13px;">
+                    <strong>배출수준:</strong> 
+                    <span style="
+                        background: ${color};
+                        color: white;
+                        padding: 2px 8px;
+                        border-radius: 4px;
+                        font-size: 12px;
+                    ">
+                        ${hotel.emissionLevel === 'high' ? '고배출' : 
+                          hotel.emissionLevel === 'medium' ? '중배출' : '저배출'}
+                    </span>
+                </p>
+            </div>
+            <button onclick="selectHotelById('${hotel.MGM_BLD_PK}')" style="
+                width: 100%;
+                margin-top: 12px;
+                padding: 8px;
+                background: linear-gradient(135deg, #10b981, #059669);
+                color: white;
+                border: none;
+                border-radius: 6px;
+                cursor: pointer;
+                font-size: 13px;
+                font-weight: 500;
+            ">
+                상세 정보 보기
+            </button>
+        </div>
+    `;
     
-    return new kakao.maps.MarkerImage(canvas.toDataURL(), imageSize, imageOption);
+    marker.bindPopup(popupContent, {
+        maxWidth: 300,
+        className: 'custom-popup'
+    });
+    
+    // 마커 클릭 이벤트
+    marker.on('click', () => {
+        // 팝업은 자동으로 열림
+        marker.openPopup();
+    });
+    
+    // 마커 레이어에 추가
+    marker.addTo(markerLayer);
+    
+    // 마커 배열에 저장
+    markers.push({ marker, hotel });
 }
 
 // 마커 색상
@@ -170,29 +211,13 @@ function getMarkerColor(level) {
     }
 }
 
-// 대체 시각화 (Kakao Map이 없을 때)
-function initAlternativeVisualization() {
-    const container = document.getElementById('map');
-    container.innerHTML = `
-        <div style="width: 100%; height: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; padding: 1rem; overflow-y: auto; background: var(--bg-secondary);">
-            ${hotelData.map(hotel => `
-                <div class="hotel-card" onclick="selectHotel(hotelData[${hotelData.indexOf(hotel)}])" style="
-                    background: var(--bg-card);
-                    border: 2px solid ${getMarkerColor(hotel.emissionLevel)};
-                    border-radius: 0.5rem;
-                    padding: 1rem;
-                    cursor: pointer;
-                    transition: all 0.3s;
-                    box-shadow: var(--shadow-sm);
-                " onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='var(--shadow-lg)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='var(--shadow-sm)'">
-                    <div style="width: 20px; height: 20px; border-radius: 50%; background: ${getMarkerColor(hotel.emissionLevel)}; margin-bottom: 0.5rem;"></div>
-                    <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--text-primary);">${hotel.사업체명}</h4>
-                    <p style="font-size: 0.75rem; color: var(--text-secondary);">${formatNumber(hotel.ENGY_USE_YEAR)} kWh</p>
-                </div>
-            `).join('')}
-        </div>
-    `;
-}
+// ID로 호텔 선택 (전역 함수)
+window.selectHotelById = function(hotelId) {
+    const hotel = hotelData.find(h => h.MGM_BLD_PK === hotelId);
+    if (hotel) {
+        selectHotel(hotel);
+    }
+};
 
 // 호텔 선택
 function selectHotel(hotel) {
@@ -210,6 +235,11 @@ function selectHotel(hotel) {
     
     // 대시보드로 스크롤
     document.getElementById('dashboard').scrollIntoView({ behavior: 'smooth' });
+    
+    // 지도 중심 이동
+    if (hotel.lat && hotel.lng) {
+        map.setView([hotel.lat, hotel.lng], 15);
+    }
 }
 
 // 호텔 정보 업데이트
@@ -481,6 +511,25 @@ function toggleDarkMode() {
     document.body.classList.toggle('dark-mode');
     const icon = document.querySelector('#darkModeToggle i');
     icon.className = document.body.classList.contains('dark-mode') ? 'fas fa-sun' : 'fas fa-moon';
+    
+    // 지도 타일 변경 (다크모드)
+    if (map) {
+        map.eachLayer((layer) => {
+            if (layer instanceof L.TileLayer) {
+                map.removeLayer(layer);
+            }
+        });
+        
+        const isDark = document.body.classList.contains('dark-mode');
+        const tileUrl = isDark 
+            ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+            : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+        
+        L.tileLayer(tileUrl, {
+            attribution: isDark ? '© CartoDB' : '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+    }
 }
 
 // 검색 핸들러
@@ -489,7 +538,9 @@ function handleSearch(e) {
     
     if (!query) {
         // 모든 마커 표시
-        markers.forEach(({ marker }) => marker.setMap(map));
+        markers.forEach(({ marker }) => {
+            marker.addTo(markerLayer);
+        });
         return;
     }
     
@@ -501,15 +552,17 @@ function handleSearch(e) {
     
     // 마커 업데이트
     markers.forEach(({ marker, hotel }) => {
-        const shouldShow = filtered.includes(hotel);
-        marker.setMap(shouldShow ? map : null);
+        if (filtered.includes(hotel)) {
+            marker.addTo(markerLayer);
+        } else {
+            markerLayer.removeLayer(marker);
+        }
     });
     
     // 첫 번째 결과로 이동
-    if (filtered.length > 0 && map && typeof kakao !== 'undefined') {
+    if (filtered.length > 0) {
         const first = filtered[0];
-        map.setCenter(new kakao.maps.LatLng(first.lat, first.lng));
-        map.setLevel(5);
+        map.setView([first.lat, first.lng], 14);
     }
 }
 
@@ -524,11 +577,14 @@ function handleFilter(e) {
     
     // 필터링
     if (filter === 'all') {
-        markers.forEach(({ marker }) => marker.setMap(map));
+        markers.forEach(({ marker }) => marker.addTo(markerLayer));
     } else {
         markers.forEach(({ marker, hotel }) => {
-            const shouldShow = hotel.emissionLevel === filter;
-            marker.setMap(shouldShow ? map : null);
+            if (hotel.emissionLevel === filter) {
+                marker.addTo(markerLayer);
+            } else {
+                markerLayer.removeLayer(marker);
+            }
         });
     }
 }
@@ -555,7 +611,3 @@ function formatNumber(num) {
     if (num === null || num === undefined) return '0';
     return Math.round(num).toLocaleString('ko-KR');
 }
-
-// 전역 함수로 노출 (대체 시각화에서 사용)
-window.selectHotel = selectHotel;
-window.hotelData = hotelData;

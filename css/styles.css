@@ -734,3 +734,56 @@ body,
 .btn-icon {
     transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }
+
+/* Leaflet Custom Styles */
+.leaflet-container {
+    font-family: 'Noto Sans KR', sans-serif;
+}
+
+.custom-marker {
+    background: transparent !important;
+    border: none !important;
+}
+
+.marker-icon:hover {
+    transform: scale(1.15) !important;
+}
+
+.leaflet-popup-content-wrapper {
+    border-radius: 12px !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
+    padding: 0 !important;
+}
+
+.leaflet-popup-content {
+    margin: 16px !important;
+    font-size: 14px !important;
+}
+
+.leaflet-popup-tip {
+    display: none !important;
+}
+
+.custom-popup .leaflet-popup-close-button {
+    font-size: 24px !important;
+    padding: 8px 12px !important;
+    color: #6b7280 !important;
+}
+
+.custom-popup .leaflet-popup-close-button:hover {
+    color: #111827 !important;
+}
+
+/* Leaflet 다크모드 지원 */
+body.dark-mode .leaflet-popup-content-wrapper {
+    background: #1f2937 !important;
+    color: #f9fafb !important;
+}
+
+body.dark-mode .custom-popup .leaflet-popup-close-button {
+    color: #9ca3af !important;
+}
+
+body.dark-mode .custom-popup .leaflet-popup-close-button:hover {
+    color: #f9fafb !important;
+}
