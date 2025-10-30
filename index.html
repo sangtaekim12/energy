@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>서울시 관광호텔 탄소배출 모니터링 시스템</title>
+    
+    <!-- Kakao Map API -->
+    <script type="text/javascript" src="//dapi.kakao.com/v2/maps/sdk.js?appkey=YOUR_JAVASCRIPT_KEY"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-leaf"></i>
+                    <h1>서울시 관광호텔 탄소배출 모니터링</h1>
+                </div>
+                <div class="header-controls">
+                    <button id="darkModeToggle" class="btn-icon" title="다크모드 전환">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <div class="stats-summary">
+                        <div class="stat-item">
+                            <span class="stat-label">총 호텔</span>
+                            <span class="stat-value" id="totalHotels">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">연간 전력 사용</span>
+                            <span class="stat-value" id="totalEnergy">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Map Section -->
+        <section class="map-section">
+            <div class="map-container">
+                <div id="map" class="map"></div>
+                <div class="map-controls">
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="호텔명 검색...">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <div class="filter-controls">
+                        <button class="filter-btn active" data-filter="all">
+                            <i class="fas fa-hotel"></i> 전체
+                        </button>
+                        <button class="filter-btn" data-filter="high">
+                            <i class="fas fa-exclamation-circle"></i> 고배출
+                        </button>
+                        <button class="filter-btn" data-filter="medium">
+                            <i class="fas fa-circle"></i> 중배출
+                        </button>
+                        <button class="filter-btn" data-filter="low">
+                            <i class="fas fa-check-circle"></i> 저배출
+                        </button>
+                    </div>
+                </div>
+                <div class="legend">
+                    <h4>탄소배출 수준</h4>
+                    <div class="legend-item">
+                        <span class="legend-color high"></span>
+                        <span>고배출 (150만 kWh 이상)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color medium"></span>
+                        <span>중배출 (50만 - 150만 kWh)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color low"></span>
+                        <span>저배출 (50만 kWh 미만)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard Section -->
+        <section class="dashboard-section" id="dashboard">
+            <div class="dashboard-placeholder">
+                <i class="fas fa-mouse-pointer"></i>
+                <p>지도에서 호텔을 클릭하여 상세 정보를 확인하세요</p>
+            </div>
+            
+            <div class="dashboard-content" style="display: none;">
+                <!-- Hotel Info Card -->
+                <div class="info-card hotel-info">
+                    <button class="close-btn" id="closeDashboard">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <div class="info-header">
+                        <div>
+                            <h2 id="hotelName">-</h2>
+                            <p id="hotelAddress" class="address">-</p>
+                        </div>
+                        <div class="emission-badge" id="emissionBadge">
+                            <span class="badge-label">탄소배출</span>
+                            <span class="badge-value" id="emissionLevel">-</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Key Metrics -->
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-bolt"></i>
+                            </div>
+                            <div class="metric-content">
+                                <span class="metric-label">연간 전력 사용</span>
+                                <span class="metric-value" id="yearlyEnergy">-</span>
+                                <span class="metric-unit">kWh</span>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-cloud"></i>
+                            </div>
+                            <div class="metric-content">
+                                <span class="metric-label">연간 탄소배출</span>
+                                <span class="metric-value" id="yearlyCarbon">-</span>
+                                <span class="metric-unit">tCO₂eq</span>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-calendar-alt"></i>
+                            </div>
+                            <div class="metric-content">
+                                <span class="metric-label">월평균 사용</span>
+                                <span class="metric-value" id="monthlyAvg">-</span>
+                                <span class="metric-unit">kWh</span>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-tree"></i>
+                            </div>
+                            <div class="metric-content">
+                                <span class="metric-label">상쇄 필요 나무</span>
+                                <span class="metric-value" id="treesNeeded">-</span>
+                                <span class="metric-unit">그루</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-line"></i> 월별 전력 사용량</h3>
+                        <div class="chart-container">
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-pie"></i> 계절별 사용 비율</h3>
+                        <div class="chart-container">
+                            <canvas id="seasonalChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-bar"></i> 월별 탄소배출량</h3>
+                        <div class="chart-container">
+                            <canvas id="carbonChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card comparison-card">
+                        <h3><i class="fas fa-balance-scale"></i> 평균 대비 비교</h3>
+                        <div class="comparison-content">
+                            <div class="comparison-item">
+                                <span class="comparison-label">이 호텔</span>
+                                <div class="comparison-bar">
+                                    <div class="bar-fill" id="thisHotelBar"></div>
+                                </div>
+                                <span class="comparison-value" id="thisHotelValue">-</span>
+                            </div>
+                            <div class="comparison-item">
+                                <span class="comparison-label">서울시 평균</span>
+                                <div class="comparison-bar">
+                                    <div class="bar-fill average" id="avgBar"></div>
+                                </div>
+                                <span class="comparison-value" id="avgValue">-</span>
+                            </div>
+                            <div class="comparison-result">
+                                <i class="fas fa-info-circle"></i>
+                                <span id="comparisonText">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recommendations -->
+                <div class="info-card recommendations">
+                    <h3><i class="fas fa-lightbulb"></i> 탄소 저감 권장사항</h3>
+                    <ul id="recommendations" class="recommendations-list">
+                        <!-- JavaScript로 동적 생성 -->
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 서울시 관광호텔 탄소배출 모니터링 시스템. All rights reserved.</p>
+            <p class="note">※ 탄소배출량은 전력 사용량 × 0.4653 tCO₂eq/MWh (2024년 전력 배출계수) 기준으로 계산됩니다.</p>
+        </div>
+    </footer>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <p>데이터를 불러오는 중...</p>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="js/app.js"></script>
+</body>
+</html>
