@@ -4,10 +4,12 @@
 
 ## 🌟 주요 기능
 
-### 1. 인터랙티브 지도 시각화
-- 서울시 관광호텔 위치를 지도에 표시
-- 탄소배출 수준에 따른 색상 구분 (고/중/저배출)
-- 호텔 클릭 시 상세 정보 표시
+### 1. 인터랙티브 지도 시각화 (Leaflet.js)
+- OpenStreetMap 기반 실제 지도에 호텔 위치 표시
+- 탄소배출 수준에 따른 색상 마커 (고/중/저배출)
+- 마커 클릭 시 팝업으로 기본 정보 확인
+- 상세 정보 보기 버튼으로 전체 대시보드 연결
+- 다크모드 자동 지도 테마 변경
 
 ### 2. 실시간 대시보드
 - **주요 지표**: 연간 전력 사용량, 탄소배출량, 월평균 사용량, 상쇄 필요 나무 수
@@ -50,9 +52,9 @@
 ## 🚀 설치 및 실행
 
 ### 1. 필수 요구사항
-- Python 3.8 이상
+- Python 3.8 이상 (데이터 처리용)
 - 웹 브라우저 (Chrome, Firefox, Safari, Edge)
-- Kakao Map JavaScript API 키 (선택사항)
+- 인터넷 연결 (Leaflet.js, OpenStreetMap 타일 로드)
 
 ### 2. 데이터 준비
 ```bash
@@ -63,21 +65,15 @@ pip install openpyxl pandas requests
 python geocode_hotels.py
 ```
 
-### 3. Kakao Map API 설정 (선택사항)
+### 3. 지도 시스템
 
-#### JavaScript API 키 발급
-1. [Kakao Developers](https://developers.kakao.com/) 접속
-2. 애플리케이션 생성
-3. "플랫폼 > Web" 에서 사이트 도메인 등록
-4. JavaScript 키 복사
+이 프로젝트는 **Leaflet.js**와 **OpenStreetMap**을 사용합니다:
+- ✅ **별도의 API 키 불필요**
+- ✅ **완전 오픈소스**
+- ✅ **무료로 사용 가능**
+- ✅ **실제 지도 타일 제공**
 
-#### API 키 적용
-`index.html` 파일에서 다음 부분을 수정:
-```html
-<script type="text/javascript" src="//dapi.kakao.com/v2/maps/sdk.js?appkey=YOUR_JAVASCRIPT_KEY"></script>
-```
-
-**참고**: Kakao Map API 키가 없어도 대체 그리드 기반 시각화로 작동합니다.
+지도는 자동으로 로드되며 추가 설정이 필요 없습니다!
 
 ### 4. 서버 실행
 
@@ -177,8 +173,9 @@ function classifyEmission(yearlyUsage) {
   - JavaScript (ES6+)
   
 - **라이브러리**
+  - [Leaflet.js 1.9.4](https://leafletjs.com/) - 인터랙티브 지도
+  - [OpenStreetMap](https://www.openstreetmap.org/) - 지도 타일
   - [Chart.js 4.4.0](https://www.chartjs.org/) - 차트 시각화
-  - [Kakao Maps API](https://apis.map.kakao.com/) - 지도 (선택사항)
   - [Font Awesome 6.4.0](https://fontawesome.com/) - 아이콘
   - [Google Fonts](https://fonts.google.com/) - 폰트 (Noto Sans KR)
 
