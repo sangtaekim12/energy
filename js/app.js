@@ -7,6 +7,7 @@ let selectedHotel = null;
 let charts = {};
 
 // 탄소 배출 계수 (tCO2eq/MWh) - 2024년 전력 배출계수
+// 데이터 단위: kWh, 계산: (kWh / 1000) * 0.4653 = tCO2eq
 const EMISSION_FACTOR = 0.4653;
 
 // 초기화
@@ -47,7 +48,9 @@ async function loadHotelData() {
                 hotel.ENGY_USE_YEAR = calculateYearlyTotal(hotel);
             }
             
-            // 탄소 배출량 계산 (kWh -> MWh -> tCO2eq)
+            // 탄소 배출량 계산
+            // 데이터는 kWh 단위, MWh로 변환 후 배출계수 곱셈
+            // tCO2eq = (kWh / 1000) * 0.4653 tCO2eq/MWh
             hotel.carbonEmission = (hotel.ENGY_USE_YEAR / 1000) * EMISSION_FACTOR;
             
             // 배출 수준 분류
@@ -392,7 +395,8 @@ function createCarbonChart(hotel) {
     
     for (let i = 1; i <= 12; i++) {
         const key = `ENGY_USE_2024${String(i).padStart(2, '0')}`;
-        const usage = hotel[key] || 0;
+        const usage = hotel[key] || 0; // kWh
+        // kWh를 MWh로 변환 후 배출계수 적용
         const carbon = (usage / 1000) * EMISSION_FACTOR; // tCO2eq
         data.push(carbon);
     }

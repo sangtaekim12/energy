@@ -662,6 +662,12 @@ body {
     margin: 0.25rem 0;
 }
 
+.footer .developer {
+    color: var(--primary-color);
+    font-weight: 500;
+    font-size: 0.875rem;
+}
+
 .footer .note {
     font-size: 0.75rem;
     margin-top: 0.5rem;
